@@ -4,7 +4,7 @@ from pathlib import Path
 from click.testing import CliRunner
 from unittest.mock import patch, Mock
 
-from gist_manager.cli import main, quick_command, create, from_dir, config, update, delete, list
+from gist_manager.cli import main, quick_command, create, from_dir, config, update, delete, list_command
 
 
 class TestCreateCommand:
@@ -973,7 +973,7 @@ class TestListCommand:
                 "has_more": False
             }
             
-            result = runner.invoke(list, [])
+            result = runner.invoke(list_command, [])
             
             assert result.exit_code == 0
             assert "aa5a315d61ae9438" in result.output  # Truncated ID
@@ -1001,7 +1001,7 @@ class TestListCommand:
             }
             mock_manager.list_gists.return_value = mock_data
             
-            result = runner.invoke(list, ["--output", "json"])
+            result = runner.invoke(list_command, ["--output", "json"])
             
             assert result.exit_code == 0
             
@@ -1030,7 +1030,7 @@ class TestListCommand:
                 "has_more": False
             }
             
-            result = runner.invoke(list, ["--output", "minimal"])
+            result = runner.invoke(list_command, ["--output", "minimal"])
             
             assert result.exit_code == 0
             assert "aa5a315d61ae9438b18d  Hello World Examples" in result.output
@@ -1050,7 +1050,7 @@ class TestListCommand:
                 "has_more": False
             }
             
-            result = runner.invoke(list, ["--public", "--limit", "10", "--page", "2"])
+            result = runner.invoke(list_command, ["--public", "--limit", "10", "--page", "2"])
             
             assert result.exit_code == 0
             
@@ -1076,7 +1076,7 @@ class TestListCommand:
                 "has_more": False
             }
             
-            result = runner.invoke(list, ["--since", "2024-01-01"])
+            result = runner.invoke(list_command, ["--since", "2024-01-01"])
             
             assert result.exit_code == 0
             
@@ -1096,7 +1096,7 @@ class TestListCommand:
             mock_manager = mock_manager_class.return_value
             mock_manager.list_gists.side_effect = Exception("Authentication error")
             
-            result = runner.invoke(list, [])
+            result = runner.invoke(list_command, [])
             
             assert result.exit_code == 1
             assert "Error: Authentication error" in result.output
@@ -1109,7 +1109,7 @@ class TestListCommand:
             mock_manager = mock_manager_class.return_value
             mock_manager.list_gists.side_effect = Exception("Network error")
             
-            result = runner.invoke(list, ["--output", "json"])
+            result = runner.invoke(list_command, ["--output", "json"])
             
             assert result.exit_code == 1
             
@@ -1118,3 +1118,25 @@ class TestListCommand:
             assert output_data["operation"] == "list"
             assert output_data["success"] is False
             assert "Network error" in output_data["error"]
+    def test_list_command_registered_as_list(self):
+        """Test the command is exposed as 'gist list' without shadowing builtin list()"""
+        import gist_manager.cli as cli_module
+
+        assert main.commands["list"] is list_command
+        assert "list" not in vars(cli_module)
+
+        runner = CliRunner()
+
+        with patch("gist_manager.cli.GistManager") as mock_manager_class:
+            mock_manager = mock_manager_class.return_value
+            mock_manager.delete_gist.return_value = {
+                "success": True,
+                "gist_id": "abc123def456",
+                "message": "Gist deleted successfully"
+            }
+
+            # delete calls list(gist_ids); this must be the builtin, not the CLI command
+            result = runner.invoke(main, ["delete", "abc123def456", "--force"])
+
+            assert result.exit_code == 0
+            mock_manager.delete_gist.assert_called_once_with("abc123def456")

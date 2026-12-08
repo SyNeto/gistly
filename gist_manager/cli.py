@@ -606,7 +606,7 @@ def delete(gist_ids, force, from_file, dry_run, quiet, output):
         sys.exit(1)
 
 
-@main.command()
+@main.command("list")
 @click.option('--public', 'visibility', flag_value='public', help='Show only public gists')
 @click.option('--private', 'visibility', flag_value='private', help='Show only private gists')
 @click.option('--since', help='Show gists updated after date (ISO 8601 or YYYY-MM-DD)')
@@ -615,7 +615,7 @@ def delete(gist_ids, force, from_file, dry_run, quiet, output):
 @click.option('--output', '-o', type=click.Choice(['table', 'json', 'minimal']), default='table', 
               help='Output format')
 @click.option('--quiet', '-q', is_flag=True, help='Minimal output')
-def list(visibility, since, limit, page, output, quiet):
+def list_command(visibility, since, limit, page, output, quiet):
     """List your gists with filtering and pagination options
     
     Examples:
